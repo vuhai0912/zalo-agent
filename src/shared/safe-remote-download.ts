@@ -100,7 +100,7 @@ const guardedLookup: LookupFunction = (hostname, options, callback) => {
   });
 };
 
-const formatMb = (bytes: number): string => `${Math.round(bytes / (1024 * 1024))}MB`;
+export const formatMb = (bytes: number): string => `${Math.round(bytes / (1024 * 1024))}MB`;
 
 /**
  * Đọc stream với hạn mức byte. Vượt hạn thì ném lỗi và huỷ stream ngay (thoát
@@ -247,7 +247,7 @@ export function openGuardedRequest(
 }
 
 /** Tên file gợi ý từ URL, đã lọc ký tự để dùng làm tên file trên đĩa */
-function fileNameFromUrl(url: URL): string {
+export function fileNameFromUrl(url: URL): string {
   let raw: string;
   try {
     raw = decodeURIComponent(url.pathname.split("/").pop() ?? "");
@@ -261,11 +261,17 @@ function fileNameFromUrl(url: URL): string {
   return safe || "tep-tai-ve";
 }
 
-/** Ném Error với thông báo tiếng Việt gọn - caller đưa thẳng cho LLM/log được */
-export async function downloadFromPublicUrl(
+/**
+ * Mở URL công khai và đi theo chuyển hướng (mỗi hop đều qua gác), dừng ở phản hồi 2xx CHƯA đọc
+ * thân. Dùng chung cho đường tải vào bộ nhớ và đường tải xuống đĩa.
+ *
+ * Ném Error với thông báo tiếng Việt gọn - caller đưa thẳng cho LLM/log được.
+ */
+export async function moPhanHoiCongKhai(
   rawUrl: string,
   options: DownloadOptions,
-): Promise<RemoteFile> {
+  headerThem: HeaderDocThem = {},
+): Promise<{ res: IncomingMessage; url: URL; signal: AbortSignal | undefined }> {
   let url: URL;
   try {
     url = new URL(rawUrl);
@@ -285,7 +291,7 @@ export async function downloadFromPublicUrl(
     // sang host khác thì hop đó phải bị chặn như URL gốc
     const lyDoChan = kiemHostDuocPhep(url, options.hostDuocPhep, options.chiHttps);
     if (lyDoChan) throw new LoiTaiVe("host-la", lyDoChan);
-    const res = await openGuardedRequest(url, timeoutMs, "GET", {}, signal);
+    const res = await openGuardedRequest(url, timeoutMs, "GET", headerThem, signal);
     const status = res.statusCode ?? 0;
     const location = res.headers.location;
 
@@ -306,19 +312,24 @@ export async function downloadFromPublicUrl(
       res.destroy();
       throw new LoiTaiVe("qua-lon", `Nội dung vượt giới hạn ${formatMb(options.maxBytes)}`);
     }
-
-    const raw = await readCappedStream(res, options.maxBytes, signal);
-    if (raw.byteLength === 0) throw new LoiTaiVe("rong", "Nội dung rỗng");
-
-    // Giải nén TRƯỚC khi trả về: caller nào cũng đang coi đây là dữ liệu thô
-    const data = decompressBody(raw, res.headers["content-encoding"], options.maxBytes);
-
-    return {
-      data,
-      mediaType: (res.headers["content-type"] ?? "application/octet-stream").split(";")[0]!.trim(),
-      fileName: fileNameFromUrl(url),
-    };
+    return { res, url, signal };
   }
 
   throw new LoiTaiVe("chuyen-huong", `Quá ${MAX_REDIRECTS} lần chuyển hướng`);
+}
+
+/** Tải vào BỘ NHỚ. Tệp có thể lớn thì dùng `taiTepCongKhaiXuongDia`. */
+export async function downloadFromPublicUrl(rawUrl: string, options: DownloadOptions): Promise<RemoteFile> {
+  const { res, url, signal } = await moPhanHoiCongKhai(rawUrl, options);
+  const raw = await readCappedStream(res, options.maxBytes, signal);
+  if (raw.byteLength === 0) throw new LoiTaiVe("rong", "Nội dung rỗng");
+
+  // Giải nén TRƯỚC khi trả về: caller nào cũng đang coi đây là dữ liệu thô
+  const data = decompressBody(raw, res.headers["content-encoding"], options.maxBytes);
+
+  return {
+    data,
+    mediaType: (res.headers["content-type"] ?? "application/octet-stream").split(";")[0]!.trim(),
+    fileName: fileNameFromUrl(url),
+  };
 }

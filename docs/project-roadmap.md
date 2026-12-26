@@ -786,7 +786,7 @@ chạm trần -> bản CỤT được `saveImageDescription` cache vĩnh viễn 
 
 **Số là CHÍNH SÁCH tự đặt (không có "đúng/sai") - đã ghi rõ trong comment:**
 
-- [x] `MAX_DOWNLOAD_BYTES` 25MB: ghi rõ đây KHÔNG phải giới hạn Zalo - giới hạn
+- [x] `MAX_DOWNLOAD_BYTES` 25MB (nay thay bằng `SEND_FILE_MAX_MB`, tệp lớn đi qua đĩa): ghi rõ đây KHÔNG phải giới hạn Zalo - giới hạn
   thật là `max_size_share_file_v3` do server trả, zca-js tự kiểm và ném lỗi kèm
   số MB cụ thể; con số này chỉ để khỏi tải hàng trăm MB rồi mới biết vô ích
 - [x] `RECENT_IMAGE_LIMIT` 10, `WINDOW_MS` 1 giờ, `DOCUMENT_MAX_PER_HOUR` 10,

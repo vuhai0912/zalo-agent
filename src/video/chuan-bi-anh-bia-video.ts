@@ -36,6 +36,11 @@ const log = createLogger("anh-bia-video");
  * URL nguồn độc trỏ tới file khổng lồ, không phải để lọc ảnh thật.
  */
 const TRAN_ANH_BYTE = 5 * 1024 * 1024;
+/**
+ * Hạn chót cho CẢ lần tải: hạn mặc định chỉ đo im lặng, nguồn nhỏ giọt từng byte thì không bao giờ
+ * hết hạn, mà lượt đang chờ ảnh bìa còn giữ tệp video trên đĩa.
+ */
+const HAN_TAI_ANH_MS = 20_000;
 
 export type DichAnhBia = { api: API; threadId: string; threadType: ThreadType };
 
@@ -48,7 +53,7 @@ async function taiAnhMacDinh(url: string, maxBytes: number): Promise<Buffer | nu
   try {
     // Qua `downloadFromPublicUrl` để thừa hưởng gác SSRF: URL ảnh bìa cũng do
     // bên thứ ba trả về nên không được tin hơn URL video.
-    const { data } = await downloadFromPublicUrl(url, { maxBytes });
+    const { data } = await downloadFromPublicUrl(url, { maxBytes, hanTongMs: HAN_TAI_ANH_MS });
     return data.length > 0 ? data : null;
   } catch (err) {
     log.debug({ err }, "tải ảnh bìa nguồn hỏng");

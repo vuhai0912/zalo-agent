@@ -302,6 +302,11 @@ const envSchema = z.object({
   // Trần số tin cho 1 lượt trả lời. Bắn quá nhiều tin liên tiếp là hành vi dễ
   // bị Zalo đánh dấu spam; vượt trần thì đoạn cuối kèm ghi chú "phần sau còn dài".
   ZALO_MAX_MESSAGE_PARTS: z.coerce.number().int().min(1).max(20).default(5),
+  // Trần mỗi tệp `send_file` tải từ link rồi gửi. Tệp đi qua ĐĨA và lên Zalo từng phần nên không tính
+  // vào RAM; trần thật của Zalo khoảng 1 GB (máy chủ Zalo khai lúc đăng nhập, bot kiểm lại lúc gửi).
+  SEND_FILE_MAX_MB: z.coerce.number().int().min(1).max(1000).default(500),
+  // Số tệp LỚN (trên 25 MB) mỗi cuộc trò chuyện mỗi giờ: gửi dồn dập là dấu hiệu spam với nick cá nhân
+  SEND_FILE_LARGE_PER_HOUR: z.coerce.number().int().min(1).max(200).default(10),
   // Thời gian chờ gộp tin nhắn cùng thread thành 1 lượt agent (ảnh + caption,
   // hoặc user nhắn liền nhiều tin ngắn). Cao hơn = gộp tốt hơn nhưng trả lời chậm hơn.
   MESSAGE_BATCH_DEBOUNCE_MS: z.coerce.number().int().min(0).max(15000).default(2500),

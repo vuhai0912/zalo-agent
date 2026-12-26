@@ -18,6 +18,30 @@ import { tinKemFile } from "./clean-tool-caption.js";
 
 const log = createLogger("send-attachment");
 
+/** Một lần gửi (gọi TRONG `enqueueSend`): bị từ chối vì định dạng thì gửi lại chữ trơn. */
+export async function guiTinCoDuongLui(
+  api: API,
+  threadId: string,
+  threadType: ThreadType,
+  tin: ReturnType<typeof tinKemFile>,
+  attachments?: string[],
+): Promise<void> {
+  const kem = attachments ? { attachments } : {};
+  try {
+    await api.sendMessage({ ...tin, ...kem }, threadId, threadType);
+  } catch (err) {
+    // Không có style để bỏ, hoặc lỗi đường truyền (tin có thể đã tới) thì
+    // KHÔNG gửi lại - gửi lại lúc đó là nhân đôi file trước mặt người dùng.
+    if (!tin.styles?.length || !laLoiMayChuTuChoi(err)) throw err;
+
+    log.warn(
+      { threadId, soStyle: tin.styles.length, err },
+      "Zalo từ chối caption có định dạng - gửi lại dạng chữ trơn",
+    );
+    await api.sendMessage({ msg: tin.msg, ...kem }, threadId, threadType);
+  }
+}
+
 export async function guiFileKemCaption(
   api: API,
   threadKey: string,
@@ -27,20 +51,5 @@ export async function guiFileKemCaption(
   caption: string | undefined,
 ): Promise<void> {
   const tin = tinKemFile(caption);
-
-  await enqueueSend(threadKey, async () => {
-    try {
-      return await api.sendMessage({ ...tin, attachments: [filePath] }, threadId, threadType);
-    } catch (err) {
-      // Không có style để bỏ, hoặc lỗi đường truyền (tin có thể đã tới) thì
-      // KHÔNG gửi lại - gửi lại lúc đó là nhân đôi file trước mặt người dùng.
-      if (!tin.styles?.length || !laLoiMayChuTuChoi(err)) throw err;
-
-      log.warn(
-        { threadId, soStyle: tin.styles.length, err },
-        "Zalo từ chối caption có định dạng - gửi lại dạng chữ trơn",
-      );
-      return await api.sendMessage({ msg: tin.msg, attachments: [filePath] }, threadId, threadType);
-    }
-  });
+  await enqueueSend(threadKey, () => guiTinCoDuongLui(api, threadId, threadType, tin, [filePath]));
 }

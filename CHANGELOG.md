@@ -10,6 +10,11 @@ Bản `0.x` nghĩa là API và cấu hình còn có thể đổi giữa các b�
 
 ### Thêm
 
+- **Gửi tệp lớn từ đường dẫn** (`send_file`): tới 500 MB, chỉnh được tới 1000 MB trên trang Cấu hình, thay cho
+  mức 25 MB trước đây (mức đó do bot tự đặt vì giữ cả tệp trong bộ nhớ, không phải của Zalo). Tệp tải thẳng
+  xuống đĩa rồi lên Zalo từng phần, nên tệp 400 MB chỉ làm bot tăng khoảng 90 MB RAM. Tệp trên 25 MB có hạn
+  mức riêng mỗi giờ cho từng cuộc trò chuyện (mặc định 10). Tên tệp lấy theo máy chủ nguồn khai, giữ dấu
+  tiếng Việt; mp4 có kèm ảnh bìa thì hiện thành khung video bấm xem ngay.
 - **Ghép ảnh, vẽ theo ảnh mẫu, chỉnh lại ảnh vừa vẽ**: `create_image` gửi kèm tới 5 ảnh có sẵn trong hội thoại
   (`anhGoc`, đúng thứ tự model chọn - là "ảnh 1, ảnh 2" trong prompt) thay vì 1, nên "ghép ảnh mình vào khung
   thiệp mẫu", "nối hai mảnh thành một tấm" giờ gửi đủ ảnh cho model vẽ. Ảnh bot tự vẽ được lưu vào kho ảnh của

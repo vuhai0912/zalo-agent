@@ -68,6 +68,22 @@ export async function withNamedTempFile<T>(
   }
 }
 
+/**
+ * Thư mục tạm riêng cho MỘT lượt gửi, xóa cả cụm khi xong (kể cả khi hỏng). Dùng khi tệp được ghi
+ * thẳng xuống đĩa theo luồng nên không có sẵn Buffer cho hai hàm trên.
+ */
+export async function withTempDir<T>(use: (dir: string) => Promise<T>): Promise<T> {
+  const dir = path.join(tempDir, crypto.randomBytes(6).toString("hex"));
+  await fs.promises.mkdir(dir, { recursive: true });
+  try {
+    return await use(dir);
+  } finally {
+    await fs.promises.rm(dir, { recursive: true, force: true }).catch((err: unknown) => {
+      log.debug({ dir, err }, "Không xóa được thư mục tạm - sweep định kỳ sẽ dọn");
+    });
+  }
+}
+
 /** Dọn ngay lúc gọi + lặp lại mỗi 24h - bắt file mồ côi sau khi process bị kill */
 export function startTempFileCleanupSchedule(): void {
   startDailyTask("temp-file-cleanup", () => {
